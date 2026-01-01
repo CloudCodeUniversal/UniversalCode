@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloudCode Universal Generator</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/theme/dracula.min.css">
+<style>
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(to right, #667eea, #764ba2);
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .container {
+    background: #1f1f2e;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+    width: 90%;
+    max-width: 1000px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .header img {
+    width: 50px;
+    height: 50px;
+    margin-right: 15px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 1.8rem;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 15px;
+    justify-content: center;
+  }
+  .controls input, .controls select, .controls button {
+    padding: 10px 15px;
+    border-radius: 10px;
+    border: none;
+    font-size: 14px;
+  }
+  .controls input, .controls select {
+    flex: 1;
+    min-width: 150px;
+  }
+  .controls button {
+    background: #ff6b6b;
+    color: #fff;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+  .controls button:hover {
+    background: #ff4757;
+  }
+  #editor {
+    height: 400px;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #downloadBtn {
+    display: none;
+    margin-top: 15px;
+    background: #2ed573;
+    color: #1e1e2f;
+    text-decoration: none;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: bold;
+    display: inline-block;
+    transition: 0.3s;
+  }
+  #downloadBtn:hover {
+    background: #28a745;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <img src="https://cdn-icons-png.flaticon.com/512/1055/1055646.png" alt="CloudCode Logo">
+    <h1>CloudCode Universal Generator</h1>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="fileName" placeholder="Nama file (tanpa ekstensi)">
+    <select id="fileType">
+      <option value="json">.json</option>
+      <option value="html">.html</option>
+      <option value="js">.js</option>
+      <option value="py">.py</option>
+      <option value="lua">.lua</option>
+      <option value="css">.css</option>
+      <option value="php">.php</option>
+      <option value="rb">.rb</option>
+      <option value="c">.c</option>
+      <option value="cpp">.cpp</option>
+      <option value="java">.java</option>
+      <option value="sh">.sh</option>
+      <option value="txt">.txt</option>
+    </select>
+    <button id="generateBtn">Generate File</button>
+  </div>
+
+  <div id="editor">// Tulis kode/script kamu di sini...</div>
+  <a id="downloadBtn" href="#" download>Download File</a>
+</div>
+
+<!-- CodeMirror JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/lua/lua.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/php/php.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/ruby/ruby.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/shell/shell.min.js"></script>
+
+<script>
+  const editor = CodeMirror(document.getElementById('editor'), {
+    value: '// Tulis kode/script kamu di sini...\n',
+    mode: 'javascript',
+    theme: 'dracula',
+    lineNumbers: true
+  });
+
+  const fileType = document.getElementById('fileType');
+  const generateBtn = document.getElementById('generateBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const fileNameInput = document.getElementById('fileName');
+
+  const modeMap = {
+    json: {name:'javascript', json:true},
+    html:'htmlmixed',
+    js:'javascript',
+    py:'python',
+    lua:'lua',
+    css:'css',
+    php:'php',
+    rb:'ruby',
+    c:'text/x-csrc',
+    cpp:'text/x-c++src',
+    java:'text/x-java',
+    sh:'shell',
+    txt:'text/plain'
+  };
+
+  fileType.addEventListener('change', () => {
+    const type = fileType.value;
+    const mode = modeMap[type] || 'text/plain';
+    editor.setOption('mode', mode);
+  });
+
+  generateBtn.addEventListener('click', () => {
+    const code = editor.getValue();
+    let name = fileNameInput.value.trim();
+    if(!name) name = 'code';
+    const type = fileType.value;
+    const blob = new Blob([code], {type:'text/plain'});
+    const url = URL.createObjectURL(blob);
+
+    downloadBtn.href = url;
+    downloadBtn.download = `${name}.${type}`;
+    downloadBtn.style.display = 'inline-block';
+  });
+</script>
+
+</body>
+</html>
